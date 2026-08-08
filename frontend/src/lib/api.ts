@@ -146,11 +146,41 @@ export function createBooking(showId: number, seatIds: number[]) {
  * (`mock_pi_{bookingId}`) — this is the client-side mock-payment step that
  * Stripe.js will later replace (Stripe hands back the real PaymentIntent id).
  */
-export function confirmPayment(bookingId: number) {
+export function confirmPayment(bookingId: number, providerRef?: string) {
   return request<{ status: string; ticket: Ticket }>(
-    'POST', '/payments/confirm', { bookingId, provider_ref: `mock_pi_${bookingId}` }
+    'POST', '/payments/confirm', { bookingId, provider_ref: providerRef || `mock_pi_${bookingId}` }
   );
 }
 export function getBookings() {
   return request<BookingHistory[]>('GET', '/bookings');
+}
+
+// ---- theatres ----
+export function getNearbyTheatres(lat: number, lng: number) {
+  return request<{ id: number; name: string; lat: number; lng: number; distance_km: number }[]>(
+    'GET', `/theatres/nearby?lat=${lat}&lng=${lng}`
+  );
+}
+
+// ---- AI ----
+export type AiDirective = {
+  action: string;
+  showId?: number;
+  suggestedSeatIds?: number[];
+  genre?: string;
+  message?: string;
+};
+export type AiIntentResponse = {
+  intent: string;
+  params: Record<string, unknown>;
+  directive: AiDirective;
+};
+export function aiIntent(message: string, context: Record<string, unknown> = {}) {
+  return request<AiIntentResponse>('POST', '/ai/intent', { message, context });
+}
+
+// ---- recommendations ----
+export type Recommendation = { movie_id: number; reason: string };
+export function getRecommendations() {
+  return request<Recommendation[]>('GET', '/recommendations');
 }

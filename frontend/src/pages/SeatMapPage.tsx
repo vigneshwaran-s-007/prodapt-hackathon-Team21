@@ -35,6 +35,7 @@ export function SeatMapPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  const [bookingMeta, setBookingMeta] = useState<{ bookingId: number; clientSecret: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -82,6 +83,8 @@ export function SeatMapPage() {
     setError(null)
     try {
       await holdSeats(sid, selectedSeatIds)
+      const booking = await createBooking(sid, selectedSeatIds)
+      setBookingMeta({ bookingId: booking.bookingId, clientSecret: booking.clientSecret })
       setCheckoutOpen(true)
     } catch (e) {
       if (e instanceof ApiError && Array.isArray(e.extra.takenSeatIds)) {
@@ -93,17 +96,17 @@ export function SeatMapPage() {
       } else {
         setError('Could not hold those seats.')
       }
-      await loadSeats() // refresh so newly-taken seats show as unavailable
+      await loadSeats()
     }
   }
 
   // Confirm = create booking (pending) -> confirm payment (mock) -> done.
-  const confirmBooking = async () => {
+  const confirmBooking = async (providerRef?: string) => {
+    if (!bookingMeta) return
     setConfirming(true)
     setError(null)
     try {
-      const booking = await createBooking(sid, selectedSeatIds)
-      await confirmPayment(booking.bookingId)
+      await confirmPayment(bookingMeta.bookingId, providerRef)
       setConfirmed(true)
       setCheckoutOpen(false)
       clearSeats()
@@ -249,6 +252,8 @@ export function SeatMapPage() {
         when={when}
         seatLabels={selectedSeats.map(seatLabel).sort()}
         total={total}
+        clientSecret={bookingMeta?.clientSecret}
+        bookingId={bookingMeta?.bookingId}
       />
 
       {/* Success toast */}

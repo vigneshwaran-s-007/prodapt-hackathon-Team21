@@ -1,12 +1,11 @@
-import { X, Check, MapPin, Clock, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { X, MapPin, Clock } from 'lucide-react'
 import { PaymentSlot } from '@/components/slots'
 import { money } from '@/lib/format'
 
 type CheckoutModalProps = {
   open: boolean
   onClose: () => void
-  onConfirm: () => void
+  onConfirm: (providerRef: string) => void
   confirming?: boolean
   error?: string | null
   movieTitle: string
@@ -14,6 +13,8 @@ type CheckoutModalProps = {
   when: string
   seatLabels: string[]
   total: number
+  clientSecret?: string
+  bookingId?: number
 }
 
 export function CheckoutModal({
@@ -27,6 +28,7 @@ export function CheckoutModal({
   when,
   seatLabels,
   total,
+  clientSecret,
 }: CheckoutModalProps) {
   if (!open) return null
 
@@ -97,28 +99,15 @@ export function CheckoutModal({
 
         {/* Teammate integration: Payment */}
         <div className="mt-4">
-          <PaymentSlot />
+          <PaymentSlot
+            clientSecret={clientSecret}
+            amount={total}
+            onSuccess={(ref: string) => onConfirm(ref)}
+            onError={(err: Error) => console.error('Payment error:', err)}
+          />
         </div>
 
         {error && <p className="mt-3 text-center text-xs text-destructive">{error}</p>}
-
-        <Button
-          variant="emerald"
-          size="lg"
-          onClick={onConfirm}
-          disabled={confirming}
-          className="mt-4 w-full"
-        >
-          {confirming ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" /> Processing…
-            </>
-          ) : (
-            <>
-              <Check className="h-4 w-4" /> Pay {money(total)} &amp; confirm
-            </>
-          )}
-        </Button>
       </div>
     </div>
   )

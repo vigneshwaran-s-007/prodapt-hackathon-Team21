@@ -1,49 +1,41 @@
-import { IntegrationSlot } from './IntegrationSlot'
-import { Sparkles, MapPin, Bot, CreditCard } from 'lucide-react'
+import { CommandBar } from '@/components/CommandBar'
+import { AssistantSeatButton } from '@/components/AssistantSeatButton'
+import { PaymentForm } from '@/components/PaymentForm'
+import { TheatreMap } from '@/components/TheatreMap'
 
 export function CommandBarSlot({ compact }: { compact?: boolean }) {
-  return (
-    <IntegrationSlot
-      name="CommandBarSlot"
-      owner="AI Team"
-      description="Global AI command bar / chat launcher."
-      icon={<Sparkles className="h-4 w-4" />}
-      compact={compact}
-      className={compact ? 'w-full max-w-md' : undefined}
-    />
-  )
+  return <CommandBar compact={compact} />
 }
 
 export function TheatreMapSlot() {
-  return (
-    <IntegrationSlot
-      name="TheatreMapSlot"
-      owner="Maps Team"
-      description="Interactive theatre location & directions map."
-      icon={<MapPin className="h-4 w-4" />}
-      className="min-h-40 items-start"
-    />
-  )
+  return <TheatreMap />
 }
 
 export function AssistantSeatSlot() {
-  return (
-    <IntegrationSlot
-      name="AssistantSeatSlot"
-      owner="AI Team"
-      description="AI seat assistant — suggests best seats for your group."
-      icon={<Bot className="h-4 w-4" />}
-    />
-  )
+  return <AssistantSeatButton />
 }
 
-export function PaymentSlot() {
+export function PaymentSlot({
+  clientSecret,
+  amount,
+  onSuccess,
+  onError,
+}: {
+  clientSecret?: string
+  amount?: number
+  onSuccess?: (ref: string) => void
+  onError?: (err: Error) => void
+}) {
+  if (!clientSecret || !amount || !onSuccess) {
+    // No payment context yet — show nothing
+    return null
+  }
   return (
-    <IntegrationSlot
-      name="PaymentSlot"
-      owner="Payments Team"
-      description="Secure payment & wallet checkout module."
-      icon={<CreditCard className="h-4 w-4" />}
+    <PaymentForm
+      clientSecret={clientSecret}
+      amount={amount}
+      onSuccess={onSuccess}
+      onError={onError}
     />
   )
 }
