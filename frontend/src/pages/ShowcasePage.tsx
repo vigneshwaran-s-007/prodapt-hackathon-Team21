@@ -4,11 +4,12 @@ import { Sparkles, Star, Play, TrendingUp, Loader2 } from 'lucide-react'
 import { MovieCard } from '@/components/MovieCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { getMovies, getPreferences, type Movie } from '@/lib/api'
+import { getMovies, getPreferences, getRecommendations, type Movie, type Recommendation } from '@/lib/api'
 
 export function ShowcasePage() {
   const [movies, setMovies] = useState<Movie[]>([])
   const [genres, setGenres] = useState<string[]>([])
+  const [recs, setRecs] = useState<Recommendation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -16,10 +17,15 @@ export function ShowcasePage() {
     let alive = true
     ;(async () => {
       try {
-        const [ms, prefs] = await Promise.all([getMovies('now_showing'), getPreferences()])
+        const [ms, prefs, r] = await Promise.all([
+          getMovies('now_showing'), 
+          getPreferences(),
+          getRecommendations().catch(() => [])
+        ])
         if (!alive) return
         setMovies(ms)
         setGenres(prefs?.genres ?? [])
+        setRecs(r)
       } catch {
         if (alive) setError('Could not load movies.')
       } finally {
@@ -36,11 +42,17 @@ export function ShowcasePage() {
   // "Recommendations": movies matching a preferred genre, else the top-rated few.
   // (Real AI recs are Person 3's /recommendations endpoint — swap in later.)
   const recommended = useMemo(() => {
+    if (recs.length > 0) {
+      return recs.map(r => {
+        const m = movies.find(m => m.id === r.movie_id)
+        return m ? { movie: m, reason: r.reason } : null
+      }).filter(Boolean) as { movie: Movie; reason: string }[]
+    }
     const wanted = new Set(genres.map((g) => g.toLowerCase()))
     const matches = movies.filter((m) => wanted.has((m.genre || '').toLowerCase()))
     const base = matches.length ? matches : [...movies].sort((a, b) => b.rating - a.rating)
-    return base.slice(0, 6)
-  }, [movies, genres])
+    return base.slice(0, 6).map(m => ({ movie: m, reason: firstGenre ? `Because you like ${firstGenre}` : 'Top rated' }))
+  }, [movies, genres, recs, firstGenre])
 
   const hero = movies[0]
 
@@ -113,9 +125,9 @@ export function ShowcasePage() {
           </div>
         </div>
         <div className="flex gap-4 overflow-x-auto pb-4 [scrollbar-width:thin]">
-          {recommended.map((m) => (
+          {recommended.map(({ movie: m, reason }) => (
             <div key={m.id} className="w-40 shrink-0 sm:w-48">
-              <MovieCard movie={m} reason={firstGenre ? `Because you like ${firstGenre}` : 'Top rated'} />
+              <MovieCard movie={m} reason={reason} />
             </div>
           ))}
         </div>

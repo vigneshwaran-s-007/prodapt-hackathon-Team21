@@ -33,8 +33,10 @@ export function SeatMapPage() {
   const [seats, setSeats] = useState<Seat[]>([])
   const [loading, setLoading] = useState(true)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [holding, setHolding] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  const [bookingMeta, setBookingMeta] = useState<{ bookingId: number; clientSecret: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -79,9 +81,13 @@ export function SeatMapPage() {
 
   // Checkout = hold the seats first (Redis), then open the payment modal.
   const startCheckout = async () => {
+    if (holding) return
+    setHolding(true)
     setError(null)
     try {
       await holdSeats(sid, selectedSeatIds)
+      const booking = await createBooking(sid, selectedSeatIds)
+      setBookingMeta({ bookingId: booking.bookingId, clientSecret: booking.clientSecret })
       setCheckoutOpen(true)
     } catch (e) {
       if (e instanceof ApiError && Array.isArray(e.extra.takenSeatIds)) {
@@ -93,17 +99,19 @@ export function SeatMapPage() {
       } else {
         setError('Could not hold those seats.')
       }
-      await loadSeats() // refresh so newly-taken seats show as unavailable
+      await loadSeats()
+    } finally {
+      setHolding(false)
     }
   }
 
   // Confirm = create booking (pending) -> confirm payment (mock) -> done.
-  const confirmBooking = async () => {
+  const confirmBooking = async (providerRef?: string) => {
+    if (!bookingMeta) return
     setConfirming(true)
     setError(null)
     try {
-      const booking = await createBooking(sid, selectedSeatIds)
-      await confirmPayment(booking.bookingId)
+      await confirmPayment(bookingMeta.bookingId, providerRef)
       setConfirmed(true)
       setCheckoutOpen(false)
       clearSeats()
@@ -231,8 +239,8 @@ export function SeatMapPage() {
               <p className="text-xs text-muted-foreground">Total</p>
               <p className="font-mono text-xl font-bold text-accent">{money(total)}</p>
             </div>
-            <Button size="lg" disabled={selectedSeats.length === 0} onClick={startCheckout}>
-              Checkout
+            <Button size="lg" disabled={selectedSeats.length === 0 || holding} onClick={startCheckout}>
+              {holding ? 'Holding…' : 'Checkout'}
             </Button>
           </div>
         </div>
@@ -249,6 +257,8 @@ export function SeatMapPage() {
         when={when}
         seatLabels={selectedSeats.map(seatLabel).sort()}
         total={total}
+        clientSecret={bookingMeta?.clientSecret}
+        bookingId={bookingMeta?.bookingId}
       />
 
       {/* Success toast */}

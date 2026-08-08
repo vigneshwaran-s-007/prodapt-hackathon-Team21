@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm test *)",
+      "Bash(node src/server.js)",
+      "Bash(curl -s http://localhost:4000/api/health)",
+      "Bash(curl -s \"http://localhost:4000/api/theatres/nearby?lat=13.0827&lng=80.2707\")",
+      "Bash(curl -s \"http://localhost:4000/api/theatres/nearby?lat=13.0827\")",
+      "Bash(curl -s -X POST http://localhost:4000/api/demo/bookings -H \"Content-Type: application/json\" -d '{\"amount\":24000}')",
+      "Bash(npm run *)",
+      "Bash(rm -rf frontend/dist)",
+      "Bash(DEMO_ROUTES=false node src/server.js)",
+      "Bash(curl -s -X POST http://localhost:4000/api/demo/bookings -H \"Content-Type: application/json\" -d '{\"amount\":100}')",
+      "Bash(kill %1)"
+    ]
+  }
+}

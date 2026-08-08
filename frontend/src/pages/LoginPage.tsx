@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Clapperboard, Sparkles, Star, Ticket, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useBookingStore } from '@/store/useBookingStore'
-import { devLogin, getPreferences } from '@/lib/api'
+import { getPreferences, tokens } from '@/lib/api'
 
 function GoogleIcon() {
   return (
@@ -35,21 +35,67 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Uses the backend dev-login (no Google keys needed for the demo). The user's
-  // existing preferences decide whether to show onboarding or jump to showcase.
-  const handleSignIn = async () => {
+  const handleSignIn = () => {
     setLoading(true)
     setError(null)
-    try {
-      await devLogin(1)
-      setAuthed(true)
-      const prefs = await getPreferences()
-      setOnboarded(Boolean(prefs))
-      navigate(prefs ? '/showcase' : '/onboarding')
-    } catch (e) {
-      setError('Could not sign in — is the backend running on :4000?')
+
+    // Open popup to the proxy URL which will redirect to Google
+    const popup = window.open('/api/auth/google', 'Google OAuth', 'width=500,height=600')
+    if (!popup) {
+      setError('Popup blocked! Please allow popups for this site.')
       setLoading(false)
+      return
     }
+
+    const pollTimer = window.setInterval(async () => {
+      try {
+        if (popup.closed) {
+          window.clearInterval(pollTimer)
+          if (!tokens.isAuthed) {
+            setError('Login cancelled')
+            setLoading(false)
+          }
+          return
+        }
+
+        // Try to access the popup's location and document.
+        // This will throw a DOMException if the popup is currently cross-origin (e.g., on accounts.google.com)
+        const popupUrl = popup.location.href
+        if (popupUrl.includes('/api/auth/google/callback') || popupUrl.includes('/api/auth/google/failure')) {
+          // Browsers like Brave often inject a JSON viewer UI, which breaks innerText.
+          // We extract the raw JSON string by matching the curly braces.
+          const rawText = popup.document.documentElement?.textContent || ''
+          const match = rawText.match(/\{[\s\S]*"jwt"[\s\S]*"refreshToken"[\s\S]*\}/)
+          const textToParse = match ? match[0] : (popup.document.body?.innerText || '')
+
+          if (textToParse.includes('jwt')) {
+            try {
+              // The user might have a malformed boolean if copied weirdly, but JSON.parse expects strict JSON.
+              // We'll clean it up just in case there's an anomalous missing quote on "isNewUser":true
+              const cleanedText = textToParse.replace(/"isNewUser:true}/g, '"isNewUser":true}')
+              const data = JSON.parse(cleanedText)
+              
+              if (data.error) {
+                setError(data.error.message || 'OAuth Error')
+              } else if (data.jwt) {
+                tokens.set({ jwt: data.jwt, refreshToken: data.refreshToken })
+                setAuthed(true)
+                const prefs = await getPreferences()
+                setOnboarded(Boolean(prefs))
+                navigate(prefs ? '/showcase' : '/onboarding')
+              }
+            } catch (err) {
+              console.error("Failed to parse:", textToParse)
+              setError('Failed to parse OAuth response')
+            }
+            window.clearInterval(pollTimer)
+            popup.close()
+          }
+        }
+      } catch (e) {
+        // Ignore cross-origin DOMException while on accounts.google.com
+      }
+    }, 500)
   }
 
   return (
