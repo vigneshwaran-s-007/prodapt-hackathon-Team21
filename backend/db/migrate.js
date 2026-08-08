@@ -9,9 +9,8 @@
 // whole .sql files. The app's runtime pool (db/pool.js) deliberately does NOT
 // enable that, to keep the query surface safe.
 
-require('dotenv').config();
-const fs = require('fs');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 const mysql = require('mysql2/promise');
 
 async function runSqlFile(conn, file) {

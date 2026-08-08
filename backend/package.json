@@ -4,12 +4,17 @@
   "private": true,
   "description": "Prodapt hackathon (Team21) — movie ticket booking: database layer",
   "scripts": {
+    "start": "node server/src/server.js",
     "migrate": "node db/migrate.js",
     "seed:generate": "node db/generate-seed.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.26.0",
     "dotenv": "^16.4.5",
+    "express": "^4.19.2",
     "ioredis": "^5.4.1",
-    "mysql2": "^3.11.0"
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.0",
+    "zod": "^3.23.8"
   }
 }
