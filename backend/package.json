@@ -1,0 +1,20 @@
+{
+  "name": "movie-booking-backend-person4",
+  "version": "1.0.0",
+  "description": "Person 4 slice: payments (Stripe+Mock) + theatre-nearby (Haversine)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mysql2": "^3.11.0",
+    "stripe": "^16.8.0",
+    "zod": "^3.23.8"
+  }
+}
