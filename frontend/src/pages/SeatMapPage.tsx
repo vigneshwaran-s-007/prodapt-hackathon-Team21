@@ -33,6 +33,7 @@ export function SeatMapPage() {
   const [seats, setSeats] = useState<Seat[]>([])
   const [loading, setLoading] = useState(true)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [holding, setHolding] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
   const [bookingMeta, setBookingMeta] = useState<{ bookingId: number; clientSecret: string } | null>(null)
@@ -80,6 +81,8 @@ export function SeatMapPage() {
 
   // Checkout = hold the seats first (Redis), then open the payment modal.
   const startCheckout = async () => {
+    if (holding) return
+    setHolding(true)
     setError(null)
     try {
       await holdSeats(sid, selectedSeatIds)
@@ -97,6 +100,8 @@ export function SeatMapPage() {
         setError('Could not hold those seats.')
       }
       await loadSeats()
+    } finally {
+      setHolding(false)
     }
   }
 
@@ -234,8 +239,8 @@ export function SeatMapPage() {
               <p className="text-xs text-muted-foreground">Total</p>
               <p className="font-mono text-xl font-bold text-accent">{money(total)}</p>
             </div>
-            <Button size="lg" disabled={selectedSeats.length === 0} onClick={startCheckout}>
-              Checkout
+            <Button size="lg" disabled={selectedSeats.length === 0 || holding} onClick={startCheckout}>
+              {holding ? 'Holding…' : 'Checkout'}
             </Button>
           </div>
         </div>
