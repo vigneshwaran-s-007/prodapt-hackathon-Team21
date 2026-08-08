@@ -11,7 +11,7 @@ class StripePaymentProvider {
 
   async createIntent(amount, bookingId) {
     const intent = await this.stripe.paymentIntents.create({
-      amount: Math.round(amount),
+      amount: Math.round(amount * 100),
       currency: this.currency,
       metadata: { bookingId: String(bookingId) },
       automatic_payment_methods: { enabled: true },
