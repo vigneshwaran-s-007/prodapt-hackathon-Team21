@@ -8,6 +8,7 @@ export function AssistantSeatButton() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const activeShowId = useBookingStore((s) => s.activeShowId)
+  const selectedSeatIds = useBookingStore((s) => s.selectedSeatIds)
   const toggleSeat = useBookingStore((s) => s.toggleSeat)
   const clearSeats = useBookingStore((s) => s.clearSeats)
 
@@ -16,8 +17,12 @@ export function AssistantSeatButton() {
     setLoading(true)
     setMessage(null)
     try {
-      const res = await aiIntent('suggest the best available seats', {
-        showId: activeShowId,
+      // The backend resolver reads the show + seat count from
+      // `context.seatSelectionContext` — sending a flat { showId } makes it
+      // fall back to an arbitrary show and return zero seats.
+      const count = selectedSeatIds.length || 2
+      const res = await aiIntent(`suggest the best ${count} available seats`, {
+        seatSelectionContext: { showId: activeShowId, count },
         currentPage: 'seatmap',
       })
       if (res.directive?.suggestedSeatIds?.length) {

@@ -4,7 +4,7 @@
 //     createIntent(amount, bookingId) -> { clientSecret, providerRef }
 //   }
 //
-// Person 4 will add a StripePaymentProvider with the SAME signature. The booking
+// will add a StripePaymentProvider with the SAME signature. The booking
 // service depends ONLY on this shape (dependency-injected), never on any SDK, so
 // swapping Stripe in requires zero changes at the call site.
 

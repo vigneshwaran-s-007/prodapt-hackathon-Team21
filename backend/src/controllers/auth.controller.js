@@ -10,10 +10,29 @@ const refreshSchema = z.object({ refreshToken: z.string().min(1) });
 const devLoginSchema = z.object({ userId: z.coerce.number().int().positive().default(1) });
 
 // GET /api/auth/google/callback — Passport put the token bundle on req.user.
-// Return JSON per the frozen contract: { jwt, refreshToken, isNewUser }.
+// Serve a tiny HTML page that posts the token bundle to the opener window and
+// closes itself. Using postMessage avoids the Cross-Origin-Opener-Policy trap
+// where the parent can no longer read popup.closed / popup.document.
 function googleCallback(req, res) {
-  const { jwt, refreshToken, isNewUser } = req.user;
-  res.json({ jwt, refreshToken, isNewUser });
+  const payload = JSON.stringify({
+    source: 'google-oauth',
+    ...req.user, // { jwt, refreshToken, isNewUser }
+  });
+  const targetOrigin = JSON.stringify(env.frontendUrl);
+  res
+    .set('Content-Type', 'text/html')
+    .send(`<!doctype html><html><body>
+<script>
+  (function () {
+    var payload = ${payload};
+    if (window.opener) {
+      window.opener.postMessage(payload, ${targetOrigin});
+    }
+    window.close();
+  })();
+</script>
+Login complete. You can close this window.
+</body></html>`);
 }
 
 // POST /api/auth/refresh { refreshToken } -> { jwt }

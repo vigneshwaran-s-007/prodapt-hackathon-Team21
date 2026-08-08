@@ -47,53 +47,57 @@ export function LoginPage() {
       return
     }
 
-    const pollTimer = window.setInterval(async () => {
-      try {
-        if (popup.closed) {
-          window.clearInterval(pollTimer)
-          if (!tokens.isAuthed) {
+    // The callback page posts the token bundle back via postMessage. This avoids
+    // the Cross-Origin-Opener-Policy trap where the opener can no longer read
+    // popup.closed or popup.document once Google/COOP severs the relationship.
+    let settled = false
+
+    const cleanup = () => {
+      window.removeEventListener('message', onMessage)
+      window.clearInterval(closedTimer)
+    }
+
+    const onMessage = async (event: MessageEvent) => {
+      // Same-origin only (the callback is served through the Vite proxy).
+      if (event.origin !== window.location.origin) return
+      const data = event.data
+      if (!data || data.source !== 'google-oauth') return
+
+      settled = true
+      cleanup()
+
+      if (data.error) {
+        setError(data.error.message || 'OAuth Error')
+        setLoading(false)
+        return
+      }
+      if (data.jwt) {
+        tokens.set({ jwt: data.jwt, refreshToken: data.refreshToken })
+        setAuthed(true)
+        try {
+          const prefs = await getPreferences()
+          setOnboarded(Boolean(prefs))
+          navigate(prefs ? '/showcase' : '/onboarding')
+        } catch {
+          navigate('/onboarding')
+        }
+      }
+    }
+
+    window.addEventListener('message', onMessage)
+
+    // Fallback: detect a user who closes the popup without completing login.
+    const closedTimer = window.setInterval(() => {
+      if (popup.closed) {
+        window.clearInterval(closedTimer)
+        // Give any in-flight postMessage a moment to arrive before giving up.
+        window.setTimeout(() => {
+          if (!settled && !tokens.isAuthed) {
+            window.removeEventListener('message', onMessage)
             setError('Login cancelled')
             setLoading(false)
           }
-          return
-        }
-
-        // Try to access the popup's location and document.
-        // This will throw a DOMException if the popup is currently cross-origin (e.g., on accounts.google.com)
-        const popupUrl = popup.location.href
-        if (popupUrl.includes('/api/auth/google/callback') || popupUrl.includes('/api/auth/google/failure')) {
-          // Browsers like Brave often inject a JSON viewer UI, which breaks innerText.
-          // We extract the raw JSON string by matching the curly braces.
-          const rawText = popup.document.documentElement?.textContent || ''
-          const match = rawText.match(/\{[\s\S]*"jwt"[\s\S]*"refreshToken"[\s\S]*\}/)
-          const textToParse = match ? match[0] : (popup.document.body?.innerText || '')
-
-          if (textToParse.includes('jwt')) {
-            try {
-              // The user might have a malformed boolean if copied weirdly, but JSON.parse expects strict JSON.
-              // We'll clean it up just in case there's an anomalous missing quote on "isNewUser":true
-              const cleanedText = textToParse.replace(/"isNewUser:true}/g, '"isNewUser":true}')
-              const data = JSON.parse(cleanedText)
-              
-              if (data.error) {
-                setError(data.error.message || 'OAuth Error')
-              } else if (data.jwt) {
-                tokens.set({ jwt: data.jwt, refreshToken: data.refreshToken })
-                setAuthed(true)
-                const prefs = await getPreferences()
-                setOnboarded(Boolean(prefs))
-                navigate(prefs ? '/showcase' : '/onboarding')
-              }
-            } catch (err) {
-              console.error("Failed to parse:", textToParse)
-              setError('Failed to parse OAuth response')
-            }
-            window.clearInterval(pollTimer)
-            popup.close()
-          }
-        }
-      } catch (e) {
-        // Ignore cross-origin DOMException while on accounts.google.com
+        }, 400)
       }
     }, 500)
   }

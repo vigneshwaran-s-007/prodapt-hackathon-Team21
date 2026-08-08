@@ -18,13 +18,22 @@ const key = (showId, seatId) => `hold:show:${showId}:seat:${seatId}`;
 const seatIdFromKey = (k) => Number(k.slice(k.lastIndexOf(':') + 1));
 
 // Atomically acquire all keys, or none. Returns the list of keys that were
-// already held (empty array = success).
+// already held BY A DIFFERENT USER (empty array = success).
+//
+// Re-entrant for the same owner: a seat already held by this user is NOT a
+// conflict — we simply refresh its TTL. This lets a user re-open checkout (or
+// retry after a transient error) without self-conflicting on their own hold.
+// ARGV: [1]=value "userId:holdId", [2]=ttl seconds, [3]=owner prefix "userId:"
 const ACQUIRE_LUA = `
+local owner = ARGV[3]
+local olen = string.len(owner)
 for i = 1, #KEYS do
-  if redis.call('EXISTS', KEYS[i]) == 1 then
+  local v = redis.call('GET', KEYS[i])
+  if v and string.sub(v, 1, olen) ~= owner then
     local taken = {}
     for j = 1, #KEYS do
-      if redis.call('EXISTS', KEYS[j]) == 1 then
+      local vj = redis.call('GET', KEYS[j])
+      if vj and string.sub(vj, 1, olen) ~= owner then
         taken[#taken + 1] = KEYS[j]
       end
     end
@@ -59,9 +68,10 @@ return 1
 async function hold(showId, seatIds, userId) {
   const holdId = uuidv4();
   const value = `${userId}:${holdId}`;
+  const ownerPrefix = `${userId}:`;
   const keys = seatIds.map((id) => key(showId, id));
 
-  const takenKeys = await redis.eval(ACQUIRE_LUA, keys.length, ...keys, value, env.holdTtlSeconds);
+  const takenKeys = await redis.eval(ACQUIRE_LUA, keys.length, ...keys, value, env.holdTtlSeconds, ownerPrefix);
 
   if (Array.isArray(takenKeys) && takenKeys.length > 0) {
     const takenSeatIds = takenKeys.map(seatIdFromKey);

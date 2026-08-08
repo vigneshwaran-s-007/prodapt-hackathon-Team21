@@ -34,13 +34,24 @@ export function CommandBar({ compact }: { compact?: boolean }) {
     if (open) setTimeout(() => inputRef.current?.focus(), 50)
   }, [open])
 
-  const handleSubmit = async () => {
-    if (!query.trim() || loading) return
+  // One-tap starters shown before the user has asked anything, so the bar is
+  // never a blank prompt. Clicking one fires it immediately.
+  const QUICK_ASKS = [
+    'Cheapest Friday evening show',
+    'Show me sci-fi movies',
+    '2 recliner seats tonight',
+    'Theatres near me',
+  ]
+
+  const handleSubmit = async (override?: string) => {
+    const q = (override ?? query).trim()
+    if (!q || loading) return
+    if (override) setQuery(override)
     setLoading(true)
     setResult(null)
     setError(null)
     try {
-      const res = await aiIntent(query)
+      const res = await aiIntent(q)
       setResult(res)
       if (res.directive) handleDirective(res.directive)
     } catch (e: any) {
@@ -119,7 +130,7 @@ export function CommandBar({ compact }: { compact?: boolean }) {
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
           ) : (
             <button
-              onClick={handleSubmit}
+              onClick={() => handleSubmit()}
               disabled={!query.trim()}
               className="grid h-7 w-7 place-items-center rounded-lg bg-primary/20 text-primary transition-colors hover:bg-primary/30 disabled:opacity-40"
             >
@@ -127,6 +138,26 @@ export function CommandBar({ compact }: { compact?: boolean }) {
             </button>
           )}
         </div>
+
+        {/* Quick starters — only while nothing has been asked yet */}
+        {!result && !error && !loading && (
+          <div className="px-4 py-3">
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+              Try asking
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_ASKS.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => handleSubmit(q)}
+                  className="rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Result */}
         {(result || error) && (

@@ -46,7 +46,7 @@ export function CheckoutModal({
         role="dialog"
         aria-modal="true"
         aria-label="Confirm booking"
-        className="glass relative w-full max-w-md rounded-t-2xl border border-border p-6 shadow-2xl sm:rounded-2xl"
+        className="glass relative max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border border-border p-6 shadow-2xl sm:max-h-[85dvh] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between">
           <div>

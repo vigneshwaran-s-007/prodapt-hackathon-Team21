@@ -197,7 +197,9 @@ out.push('');
 out.push('-- movies');
 out.push('INSERT INTO movies (id, title, synopsis, genre, language, runtime, rating, poster_url, status) VALUES');
 out.push(movies.map((m) => {
-  const poster = `https://placehold.co/300x450?text=${encodeURIComponent(m[1])}`;
+  const [id, title, synopsis, genre] = [m[0], m[1], m[2], m[3]];
+  const prompt = `Cinematic ${genre} movie poster art, high quality, no text: ${synopsis}`;
+  const poster = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=300&height=450&nologo=true&seed=${id}`;
   return `  (${m[0]}, ${q(m[1])}, ${q(m[2])}, ${q(m[3])}, ${q(m[4])}, ${m[5]}, ${m[6] === null ? 'NULL' : m[6]}, ${q(poster)}, ${q(m[7])})`;
 }).join(',\n') + ';');
 out.push('');
