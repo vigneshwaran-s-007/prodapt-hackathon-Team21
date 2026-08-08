@@ -3,7 +3,11 @@
 **Audience:** frontend and backend developers building on top of the database.
 **Status:** the schema, seed data, and connection layer are done and verified.
 This document is the single source of truth for the data shape. If something
-here disagrees with the code, the code (`db/schema.sql`) wins — tell Person 5.
+here disagrees with the code, the code (`backend/db/schema.sql`) wins — tell Person 5.
+
+> **Layout note:** the database layer now lives under `backend/db/`. Run all
+> `npm run …` commands from `backend/`. The repositories under `backend/src/repositories`
+> are the only code that writes SQL and import the pool via `../../db/pool`.
 
 ---
 
@@ -28,10 +32,10 @@ Run it with `docker compose up -d` then `npm run migrate` (see the root README).
 
 Config is entirely env-driven (`.env`, template in `.env.example`). Two clients:
 
-### `db/pool.js` — MySQL (raw `mysql2`, no ORM)
+### `backend/db/pool.js` — MySQL (raw `mysql2`, no ORM)
 
 ```js
-const { query, getConnection } = require('./db/pool');
+const { query, getConnection } = require('../../db/pool'); // from src/repositories
 
 // Simple reads/writes — always parameterised:
 const movies = await query('SELECT * FROM movies WHERE status = ?', ['now_showing']);
@@ -59,10 +63,10 @@ Notes:
 - `DATETIME`/`TIMESTAMP` come back as **strings** (`dateStrings: true`) — no timezone surprises.
 - The runtime pool does **not** allow multiple statements. Only `migrate.js` does.
 
-### `db/redis.js` — Redis (`ioredis`)
+### `backend/db/redis.js` — Redis (`ioredis`)
 
 ```js
-const redis = require('./db/redis');
+const redis = require('../../db/redis'); // from src/services
 // Hold a seat for 5 minutes, one winner only:
 const ok = await redis.set(`hold:show:${showId}:seat:${seatId}`, userId, 'NX', 'EX', 300);
 ```

@@ -1,0 +1,25 @@
+{
+  "name": "team21-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prodapt hackathon (Team21) — backend core: auth, holds, bookings, concurrency",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node db/migrate.js",
+    "seed:generate": "node db/generate-seed.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ioredis": "^5.4.1",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.0",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "uuid": "^9.0.1",
+    "zod": "^3.23.8"
+  }
+}

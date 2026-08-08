@@ -5,6 +5,8 @@
 // that always lives in MySQL.
 //
 // Exports a single shared client. All config comes from environment variables.
+// Load the repo-root .env so settings are correct regardless of import order.
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 
 const Redis = require('ioredis');
 

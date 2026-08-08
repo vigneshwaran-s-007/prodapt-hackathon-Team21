@@ -8,6 +8,9 @@
 //                    commit / rollback). ALWAYS release it in a finally block.
 //
 // All config comes from environment variables — nothing is hardcoded.
+// Load the repo-root .env here so the pool has correct settings no matter which
+// module imports it first (dotenv won't override vars already set by the app).
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 
 const mysql = require('mysql2/promise');
 

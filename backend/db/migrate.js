@@ -9,7 +9,8 @@
 // whole .sql files. The app's runtime pool (db/pool.js) deliberately does NOT
 // enable that, to keep the query surface safe.
 
-require('dotenv').config();
+// .env lives at the repo root (shared with docker-compose); load it explicitly.
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
