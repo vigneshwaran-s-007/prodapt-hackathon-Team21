@@ -8,6 +8,7 @@ const ctrl = require('../controllers/seat.controller');
 
 const router = express.Router();
 
+router.get('/:id', validate({ params: ctrl.showParams }), asyncHandler(ctrl.getShow));
 router.get('/:id/seats', validate({ params: ctrl.showParams }), asyncHandler(ctrl.getSeats));
 
 module.exports = router;

@@ -30,4 +30,20 @@ async function findWithContext(id, conn) {
   return rows[0] || null;
 }
 
-module.exports = { findById, findWithContext };
+/**
+ * All shows for a movie, with theatre name — the frozen shape for
+ * GET /movies/:id -> shows:[{ id, theatre, start_time, base_price }].
+ */
+async function listByMovie(movieId, conn) {
+  return run(
+    conn,
+    `SELECT s.id, t.name AS theatre, s.start_time, s.base_price
+       FROM shows s
+       JOIN theatres t ON t.id = s.theatre_id
+      WHERE s.movie_id = ?
+      ORDER BY s.start_time`,
+    [movieId]
+  );
+}
+
+module.exports = { findById, findWithContext, listByMovie };

@@ -108,3 +108,34 @@ npm test        # node --test: seat-hold race + confirm concurrency/idempotency
 - Endpoints return **human-readable** `movie`/`theatre` names, never raw FK ids.
 
 See `docs/DATABASE.md` for the full schema and endpoint→table mapping.
+
+## Frontend (CineAI) — `frontend/`
+
+React + Vite + TypeScript app wired to the backend API (Zustand, React Router,
+Tailwind). It talks to `/api/*`, which Vite proxies to the backend on `:4000`
+(same-origin, no CORS). Auth uses the backend **dev-login** (no Google keys
+needed for the demo).
+
+Run the full stack (three terminals or background the first two):
+
+```bash
+docker compose up -d                 # MySQL + Redis (repo root)
+cd backend && npm install && npm run migrate && npm run dev   # API on :4000
+cd frontend && npm install && npm run dev                     # app on :5173
+```
+
+Then open http://localhost:5173 → "Sign in with Google" (dev-login as seed user 1)
+→ onboarding (saves preferences) → showcase → pick a show → select seats (real
+availability + Redis holds) → checkout → confirm → the ticket appears in History.
+
+Integration notes:
+- Seats are tracked by **numeric id**; the seat map renders live `free/held/booked`
+  status from `GET /shows/:id/seats` and holds them via `POST /holds` at checkout.
+- `POST /bookings` returns `{bookingId, amount, clientSecret}` (no `provider_ref`).
+  The **mock** payment ref is deterministic (`mock_pi_{bookingId}`), so the
+  frontend's mock-payment step reproduces it to call `/payments/confirm`. When
+  Person 4's Stripe lands, the frontend swaps to Stripe.js (real ref) — the
+  backend contract is unchanged.
+- Added for the frontend: `GET /movies`, `GET /movies/:id` (with shows),
+  `GET /shows/:id` (show context). The AI/Maps/Payments UI "slots" remain
+  placeholders for those teams.
