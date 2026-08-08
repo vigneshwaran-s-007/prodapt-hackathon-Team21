@@ -6,17 +6,33 @@
 const authService = require('../services/auth.service');
 const { unauthorized } = require('../utils/errors');
 
-module.exports = function requireAuth(req, _res, next) {
+function requireAuth(req, _res, next) {
   const header = req.headers.authorization || '';
   const [scheme, token] = header.split(' ');
-  if (scheme !== 'Bearer' || !token) {
-    return next(unauthorized('Missing Bearer token'));
-  }
+  if (scheme !== 'Bearer' || !token) return next(unauthorized('Missing Bearer token'));
   try {
     const payload = authService.verifyAccessToken(token);
     req.user = { id: payload.sub, email: payload.email, name: payload.name };
     next();
-  } catch (_err) {
+  } catch (_) {
     next(unauthorized('Invalid or expired token'));
   }
-};
+}
+
+// Named aliases used by AI routes (optionalAuthenticateJWT lets guests use the assistant).
+function authenticateJWT(req, res, next) { return requireAuth(req, res, next); }
+
+function optionalAuthenticateJWT(req, _res, next) {
+  const header = req.headers.authorization || '';
+  const [scheme, token] = header.split(' ');
+  if (scheme !== 'Bearer' && !token) return next();
+  try {
+    const payload = authService.verifyAccessToken(token);
+    req.user = { id: payload.sub, email: payload.email, name: payload.name };
+  } catch (_) {}
+  next();
+}
+
+module.exports = requireAuth;
+module.exports.authenticateJWT = authenticateJWT;
+module.exports.optionalAuthenticateJWT = optionalAuthenticateJWT;
