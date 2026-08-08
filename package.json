@@ -1,0 +1,15 @@
+{
+  "name": "team21-moviebooking",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prodapt hackathon (Team21) — movie ticket booking: database layer",
+  "scripts": {
+    "migrate": "node db/migrate.js",
+    "seed:generate": "node db/generate-seed.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ioredis": "^5.4.1",
+    "mysql2": "^3.11.0"
+  }
+}

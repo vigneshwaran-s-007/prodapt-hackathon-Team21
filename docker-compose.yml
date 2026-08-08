@@ -1,0 +1,41 @@
+# docker-compose.yml — infra only: MySQL 8 + Redis 7.
+# The Node app runs on the host (npm run migrate / your server) and talks to
+# these containers via the exposed ports. Nothing here holds app code.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: team21-mysql
+    restart: unless-stopped
+    environment:
+      # Values are read from your .env (docker compose auto-loads .env).
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-moviebooking}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_PASSWORD:-rootpassword}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    container_name: team21-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql_data:
+  redis_data:
